@@ -1,7 +1,7 @@
 name: Build plugin zip
 
 # Builds the plugin zip that goes to WordPress.org: the plugin files in an
-# wpankit-advanced-conflict-finder/ folder, without the development files marked
+# wpankit-site-conflict-diagnostics/ folder, without the development files marked
 # export-ignore in .gitattributes. Nothing is sent to WordPress.org; releases are
 # committed to SVN by hand.
 #
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  SLUG: wpankit-advanced-conflict-finder
+  SLUG: wpankit-site-conflict-diagnostics
 
 jobs:
   build:
@@ -34,10 +34,10 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' "$SLUG.php" | head -n 1 | tr -d '[:space:]')
           STABLE=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | head -n 1 | tr -d '[:space:]')
-          CONSTANT=$(sed -n "s/^[[:space:]]*define( 'WPCF_VERSION', '\([^']*\)' );/\1/p" "$SLUG.php" | head -n 1)
-          echo "Plugin header: $VERSION, WPCF_VERSION: $CONSTANT, readme Stable tag: $STABLE"
+          CONSTANT=$(sed -n "s/^[[:space:]]*define( 'WPSCD_VERSION', '\([^']*\)' );/\1/p" "$SLUG.php" | head -n 1)
+          echo "Plugin header: $VERSION, WPSCD_VERSION: $CONSTANT, readme Stable tag: $STABLE"
           if [ -z "$VERSION" ] || [ "$VERSION" != "$STABLE" ] || [ "$VERSION" != "$CONSTANT" ]; then
-            echo "::error::The plugin header Version, WPCF_VERSION and the readme Stable tag must all be the same."
+            echo "::error::The plugin header Version, WPSCD_VERSION and the readme Stable tag must all be the same."
             exit 1
           fi
           if [ "$GITHUB_EVENT_NAME" = "release" ] && [ "${RELEASE_TAG#v}" != "$VERSION" ]; then

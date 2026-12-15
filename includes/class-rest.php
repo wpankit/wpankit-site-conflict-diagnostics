@@ -2,19 +2,19 @@
 /**
  * REST routes for the browser runner.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Routes under /wpcf/v1.
+ * Routes under /wpscd/v1.
  */
 final class Rest {
 
-	const NS = 'wpcf/v1';
+	const NS = 'wpscd/v1';
 
 	/**
 	 * Registers the routes.
@@ -125,7 +125,7 @@ final class Rest {
 	 * @return bool
 	 */
 	public static function can() {
-		return current_user_can( is_multisite() ? 'manage_network_plugins' : 'activate_plugins' );
+		return current_user_can( Session_Core::capability() );
 	}
 
 	/**
@@ -215,7 +215,7 @@ final class Rest {
 	public static function deactivate( \WP_REST_Request $request ) {
 		$session = Session_Core::current();
 		if ( $session && 'report' !== $session['mode'] ) {
-			return new \WP_Error( 'wpcf_session_running', __( 'Stop the search before deactivating plugins.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'wpscd_session_running', __( 'Stop the search before deactivating plugins.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 409 ) );
 		}
 		if ( $session ) {
 			Session_Core::end( $session['id'] );
@@ -226,7 +226,7 @@ final class Rest {
 		$active  = Runner::active_plugins();
 		$plugins = array_values( array_intersect( array_map( 'strval', (array) $request['plugins'] ), $active ) );
 		if ( ! $plugins ) {
-			return new \WP_Error( 'wpcf_nothing', __( 'Those plugins are not active.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'wpscd_nothing', __( 'Those plugins are not active.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 400 ) );
 		}
 		foreach ( $plugins as $plugin ) {
 			deactivate_plugins( $plugin, false, is_multisite() && is_plugin_active_for_network( $plugin ) );

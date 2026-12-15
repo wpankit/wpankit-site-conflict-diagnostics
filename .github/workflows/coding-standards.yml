@@ -32,7 +32,7 @@ jobs:
         uses: ramsey/composer-install@v4
 
       # phpcs.xml.dist holds the rules: WordPress-Extra, PHP 7.4+ compatibility, the
-      # text domain and the wpcf prefix. The command-line tests are left out.
+      # text domain and the wpscd prefix. The command-line tests are left out.
       - name: Run PHPCS
         run: vendor/bin/phpcs -q --no-colors --report-full --report-checkstyle=./phpcs-report.xml
 

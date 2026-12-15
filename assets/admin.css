@@ -1,13 +1,13 @@
-.wpcf-wrap {
+.wpscd-wrap {
 	max-width: 880px;
 }
 
-.wpcf-intro {
+.wpscd-intro {
 	font-size: 14px;
 	max-width: 720px;
 }
 
-.wpcf-card {
+.wpscd-card {
 	background: #fff;
 	border: 1px solid #c3c4c7;
 	border-radius: 4px;
@@ -15,78 +15,78 @@
 	padding: 8px 24px 16px;
 }
 
-.wpcf-card h2:focus {
+.wpscd-card h2:focus {
 	outline: none;
 }
 
-.wpcf-choice {
+.wpscd-choice {
 	display: flex;
 	gap: 8px;
 	align-items: flex-start;
 	margin: 8px 0;
 }
 
-.wpcf-choice input {
+.wpscd-choice input {
 	margin-top: 3px;
 }
 
-.wpcf-choice label strong,
-.wpcf-choice label .description {
+.wpscd-choice label strong,
+.wpscd-choice label .description {
 	display: block;
 }
 
-.wpcf-pins ul {
+.wpscd-pins ul {
 	columns: 2;
 	margin: 8px 0 0;
 }
 
-.wpcf-pins summary {
+.wpscd-pins summary {
 	cursor: pointer;
 	font-weight: 600;
 }
 
-.wpcf-estimate {
+.wpscd-estimate {
 	color: #50575e;
 }
 
-.wpcf-rescue {
+.wpscd-rescue {
 	background: #f6f7f7;
 }
 
-.wpcf-alert {
+.wpscd-alert {
 	border-left: 4px solid #dba617;
 }
 
-.wpcf-progress {
+.wpscd-progress {
 	background: #f0f0f1;
 	border-radius: 4px;
 	height: 8px;
 	overflow: hidden;
 }
 
-.wpcf-progress span {
+.wpscd-progress span {
 	background: #2271b1;
 	display: block;
 	height: 100%;
 	transition: width 0.3s;
 }
 
-.wpcf-log {
+.wpscd-log {
 	margin: 12px 0;
 	max-width: 480px;
 }
 
-.wpcf-bad {
+.wpscd-bad {
 	color: #b32d2e;
 	font-weight: 600;
 }
 
-.wpcf-good {
+.wpscd-good {
 	color: #007017;
 	font-weight: 600;
 }
 
-.wpcf-frame {
+.wpscd-frame {
 	border: 0;
 	height: 800px;
 	left: -10000px;
@@ -96,58 +96,58 @@
 	width: 1280px;
 }
 
-.wpcf-preview {
+.wpscd-preview {
 	border: 1px solid #c3c4c7;
 	height: 560px;
 	width: 100%;
 }
 
-.wpcf-question {
+.wpscd-question {
 	font-size: 15px;
 	font-weight: 600;
 }
 
-.wpcf-report h2 {
+.wpscd-report h2 {
 	font-size: 22px;
 }
 
-.wpcf-report--plugin,
-.wpcf-report--combination {
+.wpscd-report--plugin,
+.wpscd-report--combination {
 	border-left: 4px solid #b32d2e;
 }
 
-.wpcf-report--theme {
+.wpscd-report--theme {
 	border-left: 4px solid #dba617;
 }
 
-.wpcf-lead {
+.wpscd-lead {
 	font-size: 15px;
 }
 
-.wpcf-culprit {
+.wpscd-culprit {
 	border-top: 1px solid #f0f0f1;
 	padding-top: 4px;
 }
 
-.wpcf-culprit h3 {
+.wpscd-culprit h3 {
 	margin-bottom: 0;
 }
 
-.wpcf-evidence code {
+.wpscd-evidence code {
 	word-break: break-word;
 }
 
-.button.wpcf-danger {
+.button.wpscd-danger {
 	border-color: #b32d2e;
 	color: #b32d2e;
 }
 
 @media (max-width: 600px) {
-	.wpcf-pins ul {
+	.wpscd-pins ul {
 		columns: 1;
 	}
 
-	.wpcf-card {
+	.wpscd-card {
 		padding: 4px 12px 12px;
 	}
 }

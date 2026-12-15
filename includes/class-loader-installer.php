@@ -2,10 +2,10 @@
 /**
  * Installs and removes the must-use loader, and the site secrets.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Loader_Installer {
 
-	const FILE = 'wpankit-advanced-conflict-finder-loader.php';
+	const FILE = 'wpankit-site-conflict-diagnostics-loader.php';
 
 	/**
 	 * Activation: secrets + loader. Other sites of a network get their keys on first use.
@@ -88,12 +88,24 @@ final class Loader_Installer {
 	}
 
 	/**
-	 * Path of the loader that ships with the plugin.
+	 * Path of the loader template that ships with the plugin.
 	 *
 	 * @return string
 	 */
 	public static function source() {
-		return WPCF_DIR . 'mu-loader/' . self::FILE;
+		return WPSCD_DIR . 'mu-loader/' . self::FILE;
+	}
+
+	/**
+	 * The loader file as it should be installed: the template with the path of this
+	 * plugin's session code (from plugin_dir_path()) filled in.
+	 *
+	 * @return string
+	 */
+	public static function contents() {
+		$template = (string) file_get_contents( self::source() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file shipped with the plugin.
+		$core     = wp_normalize_path( WPSCD_DIR . 'includes/class-session-core.php' );
+		return str_replace( "'__WPSCD_CORE_PATH__'", var_export( $core, true ), $template ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export -- Writes a safely quoted PHP string literal.
 	}
 
 	/**
@@ -103,11 +115,11 @@ final class Loader_Installer {
 	 */
 	public static function is_installed() {
 		$target = self::target();
-		return is_readable( $target ) && md5_file( $target ) === md5_file( self::source() );
+		return is_readable( $target ) && file_get_contents( $target ) === self::contents(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 	}
 
 	/**
-	 * Copies the loader into mu-plugins. Returns false when the folder is not writable.
+	 * Writes the loader into mu-plugins. Returns false when the folder is not writable.
 	 *
 	 * @return bool
 	 */
@@ -122,7 +134,7 @@ final class Loader_Installer {
 		if ( ! $fs->is_dir( WPMU_PLUGIN_DIR ) && ! $fs->mkdir( WPMU_PLUGIN_DIR, FS_CHMOD_DIR ) ) {
 			return false;
 		}
-		return (bool) $fs->copy( self::source(), self::target(), true, FS_CHMOD_FILE ) && self::is_installed();
+		return (bool) $fs->put_contents( self::target(), self::contents(), FS_CHMOD_FILE ) && self::is_installed();
 	}
 
 	/**
@@ -152,10 +164,12 @@ final class Loader_Installer {
 	private static function filesystem() {
 		global $wp_filesystem;
 		require_once ABSPATH . 'wp-admin/includes/file.php';
-		if ( 'direct' !== get_filesystem_method( array(), WP_CONTENT_DIR ) ) {
+		// Ask about the folder the loader is written to (or its parent while it does not exist yet).
+		$context = is_dir( WPMU_PLUGIN_DIR ) ? WPMU_PLUGIN_DIR : dirname( WPMU_PLUGIN_DIR );
+		if ( 'direct' !== get_filesystem_method( array(), $context ) ) {
 			return null;
 		}
-		if ( ! WP_Filesystem() ) {
+		if ( ! WP_Filesystem( false, $context ) ) {
 			return null;
 		}
 		return $wp_filesystem;

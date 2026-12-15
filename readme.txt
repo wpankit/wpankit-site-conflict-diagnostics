@@ -1,4 +1,4 @@
-=== WPAnkit Advanced Conflict Finder ===
+=== WPAnkit Site Conflict Diagnostics ===
 Contributors: ankitmaru
 Tags: conflict, troubleshooting, debug, plugin conflict, white screen
 Requires at least: 6.5
@@ -14,7 +14,7 @@ Find which plugin broke your site in about a minute. Plugins are switched off fo
 
 Something broke after an update. A page shows "There has been a critical error", a button stopped working, or "Add to cart" vanished. The usual advice: deactivate every plugin, then turn them back on one by one. On a live site that means visitors see a broken shop while you test, and with 30 plugins it takes an hour.
 
-Advanced Conflict Finder does the testing for you. Tell it what is broken and which page shows it. It switches plugins off in halves, for your login only, runs the check after each round, and names the plugin (or the pair of plugins) that causes the problem. With 30 plugins that takes about 8 rounds.
+Site Conflict Diagnostics does the testing for you. Tell it what is broken and which page shows it. It switches plugins off in halves, for your login only, runs the check after each round, and names the plugin (or the pair of plugins) that causes the problem. With 30 plugins that takes about 8 rounds.
 
 Visitors, customers and other admins see the normal site the whole time. Your plugin settings are never touched.
 
@@ -43,18 +43,18 @@ The checks work on any page of the site, including dashboard pages.
 * Scheduled tasks (WP-Cron) don't run during your test rounds, so nothing runs with half your plugins off.
 * Test pages are never stored in a page cache.
 * A session ends on its own after one hour, when you log out, or with the Exit button in the toolbar.
-* If a plugin breaks your dashboard, the rescue link (shown on the Conflict Finder screen, bookmark it) switches every plugin off for you only, so you can get in and run a search.
+* If a plugin breaks your dashboard, the rescue link (shown on the Site Conflict Diagnostics screen, bookmark it) switches every plugin off for you only, so you can get in and run a search.
 * Add-ons keep the plugin they need: a WooCommerce add-on is always tested with WooCommerce on.
 
-Conflict Finder is inspired by the troubleshooting mode of the Health Check & Troubleshooting plugin, and adds the automatic search on top.
+Site Conflict Diagnostics is inspired by the troubleshooting mode of the Health Check & Troubleshooting plugin, and adds the automatic search on top.
 
 == Installation ==
 
 1. Install and activate the plugin from **Plugins → Add New**.
-2. Go to **Tools → Conflict Finder**.
+2. Go to **Tools → Site Conflict Diagnostics**.
 3. Bookmark the rescue link, then pick what is broken and start the search.
 
-On activation the plugin copies a small loader file into `wp-content/mu-plugins`, the only way to switch plugins off before they load. If that folder can't be written, the Conflict Finder screen shows how to copy the file by hand. The loader is removed when you deactivate the plugin.
+On activation the plugin copies a small loader file into `wp-content/mu-plugins`, the only way to switch plugins off before they load. If that folder can't be written, the Site Conflict Diagnostics screen shows how to copy the file by hand. The loader is removed when you deactivate the plugin.
 
 == Frequently Asked Questions ==
 
@@ -64,11 +64,11 @@ No. Plugins are switched off only for the admin running the search, in their own
 
 = Does it change my plugin settings? =
 
-No. The list of active plugins in the database is never written during a search. The only change Conflict Finder can make is when you click "Deactivate for everyone" on the result, and it asks first.
+No. The list of active plugins in the database is never written during a search. The only change Site Conflict Diagnostics can make is when you click "Deactivate for everyone" on the result, and it asks first.
 
 = My dashboard shows a critical error. Can I still use it? =
 
-Yes, if you bookmarked the rescue link before. Open it while logged in: every plugin is switched off for you only, the dashboard works, and you can start a search. Each link works once; a new one appears on the Conflict Finder screen.
+Yes, if you bookmarked the rescue link before. Open it while logged in: every plugin is switched off for you only, the dashboard works, and you can start a search. Each link works once; a new one appears on the Site Conflict Diagnostics screen.
 
 = It says the page came from a cache. =
 
@@ -76,7 +76,7 @@ Your page cache or CDN served a stored copy, so the test round could not be chec
 
 = It says the problem comes and goes. =
 
-Each automatic check runs twice per round. When the two results differ, Conflict Finder stops rather than name the wrong plugin. Try a check that fails every time, or choose "I look at the page myself".
+Each automatic check runs twice per round. When the two results differ, Site Conflict Diagnostics stops rather than name the wrong plugin. Try a check that fails every time, or choose "I look at the page myself".
 
 = Does it work on multisite? =
 

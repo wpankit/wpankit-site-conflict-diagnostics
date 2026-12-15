@@ -2,10 +2,10 @@
 /**
  * Signal used by the halving engine when a test has no result yet.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 

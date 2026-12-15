@@ -5,10 +5,10 @@
  * This file runs very early (from mu-plugins), before pluggable functions exist,
  * so it only uses options, the database and plain PHP.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,17 +18,20 @@ if ( class_exists( __NAMESPACE__ . '\Session_Core', false ) ) {
 }
 
 /**
- * Reads, checks and applies a Conflict Finder session for the current request.
+ * Reads, checks and applies a Site Conflict Diagnostics session for the current request.
  */
 final class Session_Core {
 
-	const COOKIE        = 'wpcf_session';
-	const OPTION_SECRET = 'wpcf_secret';
-	const OPTION_RESCUE = 'wpcf_rescue';
-	const OPTION_PREFIX = 'wpcf_session_';
-	const FATAL_PREFIX  = 'wpcf_fatal_';
-	const BASENAME      = 'wpankit-advanced-conflict-finder/wpankit-advanced-conflict-finder.php';
-	const LIFETIME      = 3600;
+	const COOKIE         = 'wpscd_session';
+	const OPTION_SECRET  = 'wpscd_secret';
+	const OPTION_RESCUE  = 'wpscd_rescue';
+	const OPTION_PENDING = 'wpscd_rescue_pending';
+	const OPTION_PREFIX  = 'wpscd_session_';
+	const FATAL_PREFIX   = 'wpscd_fatal_';
+	const BASENAME       = 'wpankit-site-conflict-diagnostics/wpankit-site-conflict-diagnostics.php';
+	const LIFETIME       = 3600;
+	const RESCUE_WINDOW  = 600;
+	const EXIT_ACTION    = 'wpscd_exit';
 
 	/**
 	 * Session for this request, once looked up. False = not looked up yet.
@@ -38,6 +41,13 @@ final class Session_Core {
 	private static $current = false;
 
 	/**
+	 * Whether this request runs with a reduced plugin list.
+	 *
+	 * @var bool
+	 */
+	private static $reduced = false;
+
+	/**
 	 * Entry point, called by the must-use loader.
 	 */
 	public static function boot() {
@@ -45,8 +55,8 @@ final class Session_Core {
 			return;
 		}
 
-		if ( isset( $_GET['wpcf-rescue'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The secret rescue key is the check.
-			self::handle_rescue( sanitize_text_field( wp_unslash( $_GET['wpcf-rescue'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['wpscd-rescue'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The rescue key is checked here; the login and capability are checked in verify() before the request goes on.
+			self::handle_rescue( sanitize_text_field( wp_unslash( $_GET['wpscd-rescue'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
 
 		$session = self::current();
@@ -54,15 +64,16 @@ final class Session_Core {
 			return;
 		}
 
-		if ( isset( $_GET['wpcf-exit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Ending your own session needs no nonce.
-			self::end( $session['id'] );
-			self::redirect( remove_query_arg( 'wpcf-exit' ) );
-		}
+		// Plugins load before WordPress can check a login, so every request with a session
+		// is checked as soon as it can be: before any other plugins_loaded callback runs.
+		add_action( 'plugins_loaded', array( __CLASS__, 'verify' ), PHP_INT_MIN );
+		add_action( 'init', array( __CLASS__, 'maybe_exit' ), 0 );
 
 		if ( self::is_control_request() ) {
 			// The runner's own requests never load the plugins under test, so a plugin
 			// that crashes every page cannot stop the search or the report.
 			self::$control = true;
+			self::$reduced = true;
 			self::block_saving();
 			add_filter( 'pre_get_ready_cron_jobs', '__return_empty_array', PHP_INT_MAX );
 			return;
@@ -73,6 +84,93 @@ final class Session_Core {
 		}
 
 		self::apply( $session );
+	}
+
+	/**
+	 * Capability needed to run a session.
+	 *
+	 * @return string
+	 */
+	public static function capability() {
+		return is_multisite() ? 'manage_network_plugins' : 'activate_plugins';
+	}
+
+	/**
+	 * Checks the session against the real WordPress login (on plugins_loaded, the first
+	 * moment WordPress can validate it). The session must belong to the logged-in user, who
+	 * must be allowed to manage plugins. A rescue session is bound to that user here.
+	 *
+	 * When the check fails the session is deleted. A request that already ran with a
+	 * reduced plugin list is not allowed to continue: it reloads with every plugin on.
+	 */
+	public static function verify() {
+		$session = self::current();
+		if ( ! $session ) {
+			return;
+		}
+
+		$user_id = (int) wp_validate_auth_cookie( '', 'logged_in' );
+		$owner   = (int) $session['user_id'];
+		$pending = 0 === $owner && 'rescue' === $session['mode'];
+		$valid   = $user_id > 0
+			&& user_can( $user_id, self::capability() )
+			&& ( $owner === $user_id || $pending );
+
+		if ( ! $valid ) {
+			self::end( $session['id'] );
+			if ( $pending ) {
+				delete_option( self::OPTION_PENDING );
+			}
+			if ( self::$reduced ) {
+				self::reload_normally();
+			}
+			return;
+		}
+
+		if ( $pending ) {
+			// The rescue link worked for an admin: bind the session to them and use up the key.
+			$session['user_id'] = $user_id;
+			$session['expires'] = time() + self::LIFETIME;
+			self::save( $session );
+			self::set_cookie( $session['id'], $session['expires'] );
+			update_option( self::OPTION_RESCUE, bin2hex( random_bytes( 20 ) ), false );
+			delete_option( self::OPTION_PENDING );
+		}
+	}
+
+	/**
+	 * Ends the session from the "Exit" links (nonce-checked, verified user only).
+	 */
+	public static function maybe_exit() {
+		if ( ! isset( $_GET['wpscd-exit'] ) ) {
+			return;
+		}
+		$nonce   = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		$session = self::current();
+		if ( ! $session || ! wp_verify_nonce( $nonce, self::EXIT_ACTION ) || ! current_user_can( self::capability() ) ) {
+			return;
+		}
+		self::end( $session['id'] );
+		wp_safe_redirect( remove_query_arg( array( 'wpscd-exit', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/**
+	 * Stops a request that ran with a reduced plugin list for someone who failed verify():
+	 * a GET request reloads with every plugin on, anything else is refused.
+	 */
+	private static function reload_normally() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+		$uri    = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		if ( 'GET' === $method && '' !== $uri ) {
+			wp_safe_redirect( remove_query_arg( array( 'wpscd-rescue', 'wpscd-exit', '_wpnonce' ), $uri ) );
+			exit;
+		}
+		wp_die(
+			esc_html__( 'Your Site Conflict Diagnostics session has ended. Reload the page.', 'wpankit-site-conflict-diagnostics' ),
+			'',
+			array( 'response' => 403 )
+		);
 	}
 
 	/**
@@ -89,10 +187,10 @@ final class Session_Core {
 	 */
 	private static function is_control_request() {
 		$uri = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) : '';
-		if ( false !== strpos( $uri, '/wpcf/v1/' ) || '/wpcf/v1' === substr( $uri, -8 ) ) {
+		if ( false !== strpos( $uri, '/wpscd/v1/' ) || '/wpscd/v1' === substr( $uri, -8 ) ) {
 			return true;
 		}
-		return false !== strpos( $uri, '/wp-admin/' ) && isset( $_GET['page'] ) && 'wpankit-advanced-conflict-finder' === $_GET['page']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing check.
+		return false !== strpos( $uri, '/wp-admin/' ) && isset( $_GET['page'] ) && 'wpankit-site-conflict-diagnostics' === $_GET['page']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing check.
 	}
 
 	/**
@@ -122,7 +220,7 @@ final class Session_Core {
 	}
 
 	/**
-	 * Whether Conflict Finder itself is active (raw option, before any filter).
+	 * Whether Site Conflict Diagnostics itself is active (raw option, before any filter).
 	 *
 	 * @return bool
 	 */
@@ -141,8 +239,9 @@ final class Session_Core {
 	/**
 	 * The valid session for this browser, or null.
 	 *
-	 * A session is valid only when the signed cookie matches a stored session that has
-	 * not expired AND the browser's WordPress login belongs to the same login session.
+	 * A session is found only when this plugin's own signed cookie matches a stored session
+	 * that has not expired. The WordPress login is never read here: verify() checks it with
+	 * the core API as soon as WordPress can.
 	 *
 	 * @return array|null
 	 */
@@ -159,11 +258,6 @@ final class Session_Core {
 
 		$session = get_option( self::OPTION_PREFIX . $id );
 		if ( ! is_array( $session ) || empty( $session['expires'] ) || (int) $session['expires'] < time() ) {
-			return null;
-		}
-
-		$token = self::login_token();
-		if ( ! $token || ! hash_equals( (string) $session['token_hash'], hash( 'sha256', $token ) ) ) {
 			return null;
 		}
 
@@ -224,50 +318,12 @@ final class Session_Core {
 	}
 
 	/**
-	 * The session token from the browser's logged-in cookie, or an empty string.
-	 *
-	 * The token ties a Conflict Finder session to one login: another account, or the same
-	 * account in another browser, has a different token.
-	 *
-	 * @return string
-	 */
-	public static function login_token() {
-		$parsed = self::parse_login_cookie();
-		return $parsed ? $parsed['token'] : '';
-	}
-
-	/**
-	 * Parts of the logged-in cookie (no signature check: WordPress checks it later).
-	 *
-	 * @return array|null Keys: username, expiration, token.
-	 */
-	private static function parse_login_cookie() {
-		if ( ! defined( 'LOGGED_IN_COOKIE' ) ) {
-			if ( ! function_exists( 'wp_cookie_constants' ) ) {
-				return null;
-			}
-			wp_cookie_constants();
-		}
-		if ( empty( $_COOKIE[ LOGGED_IN_COOKIE ] ) ) {
-			return null;
-		}
-		$parts = explode( '|', sanitize_text_field( wp_unslash( $_COOKIE[ LOGGED_IN_COOKIE ] ) ) );
-		if ( 4 !== count( $parts ) || (int) $parts[1] < time() ) {
-			return null;
-		}
-		return array(
-			'username'   => $parts[0],
-			'expiration' => (int) $parts[1],
-			'token'      => $parts[2],
-		);
-	}
-
-	/**
 	 * Applies the session to this request: plugin list, theme, cron, caching, error capture.
 	 *
 	 * @param array $session Session.
 	 */
 	private static function apply( array $session ) {
+		self::$reduced = true;
 		self::block_saving();
 
 		$theme = self::session_theme( $session );
@@ -298,7 +354,7 @@ final class Session_Core {
 			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Page-cache convention.
 		}
 		if ( ! headers_sent() ) {
-			header( 'X-Conflict-Finder-Round: ' . (int) $session['round'] );
+			header( 'X-Site-Conflict-Diagnostics-Round: ' . (int) $session['round'] );
 		}
 
 		// Recovery Mode must not pause plugins or email the admin for errors we cause on purpose.
@@ -324,7 +380,7 @@ final class Session_Core {
 	}
 
 	/**
-	 * Plugins this session keeps on, always including Conflict Finder.
+	 * Plugins this session keeps on, always including Site Conflict Diagnostics.
 	 *
 	 * @return array
 	 */
@@ -439,7 +495,7 @@ final class Session_Core {
 		$session = self::current();
 		$round   = $session ? (int) $session['round'] : 0;
 		// The script only runs in this admin's own session.
-		echo '<script id="wpcf-error-collector">(function(){var e=window.__wpcfErrors=[];window.__wpcfRound=' . (int) $round . ';'
+		echo '<script id="wpscd-error-collector">(function(){var e=window.__wpscdErrors=[];window.__wpscdRound=' . (int) $round . ';'
 			. 'window.addEventListener("error",function(v){if(v.target&&v.target!==window){return;}e.push(String(v.message||"Error")+(v.filename?" ("+String(v.filename).split("?")[0]+":"+v.lineno+")":""));},true);'
 			. 'window.addEventListener("unhandledrejection",function(v){var r=v.reason;e.push("Unhandled promise rejection: "+String(r&&r.message?r.message:r));});'
 			. 'var c=console.error;console.error=function(){try{e.push("console.error: "+Array.prototype.map.call(arguments,String).join(" "));}catch(x){}return c.apply(console,arguments);};'
@@ -505,28 +561,26 @@ final class Session_Core {
 	 */
 	private static function handle_rescue( $key ) {
 		$stored = (string) get_option( self::OPTION_RESCUE, '' );
-		$login  = self::parse_login_cookie();
-		if ( '' === $stored || '' === $key || ! hash_equals( $stored, $key ) || ! $login ) {
+		if ( '' === $stored || '' === $key || ! hash_equals( $stored, $key ) ) {
 			return;
 		}
 
-		global $wpdb;
-		$user_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login = %s LIMIT 1", $login['username'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Users API is not loaded yet at this point.
-		if ( ! $user_id ) {
-			return;
+		// The session has no owner yet. verify() runs before anything else in the next
+		// request and keeps it only for a logged-in user who can manage plugins; anyone else
+		// gets the normal site and the session is deleted. Only one such session can wait.
+		$previous = (string) get_option( self::OPTION_PENDING, '' );
+		if ( '' !== $previous ) {
+			delete_option( self::OPTION_PREFIX . $previous );
 		}
-
-		// Single use: a new key replaces the old one.
-		update_option( self::OPTION_RESCUE, bin2hex( random_bytes( 20 ) ), false );
 
 		$id = self::new_id();
+		update_option( self::OPTION_PENDING, $id, false );
 		self::save(
 			array(
 				'id'            => $id,
-				'user_id'       => $user_id,
-				'token_hash'    => hash( 'sha256', $login['token'] ),
+				'user_id'       => 0,
 				'created'       => time(),
-				'expires'       => time() + self::LIFETIME,
+				'expires'       => time() + self::RESCUE_WINDOW,
 				'mode'          => 'rescue',
 				'round'         => 0,
 				'default_theme' => '',
@@ -537,8 +591,8 @@ final class Session_Core {
 				),
 			)
 		);
-		self::set_cookie( $id, time() + self::LIFETIME );
-		self::redirect( admin_url( 'tools.php?page=wpankit-advanced-conflict-finder' ) );
+		self::set_cookie( $id, time() + self::RESCUE_WINDOW );
+		self::redirect( admin_url( 'tools.php?page=wpankit-site-conflict-diagnostics' ) );
 	}
 
 	/**
