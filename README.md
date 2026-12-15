@@ -1,11 +1,11 @@
-# WPAnkit Advanced Conflict Finder
+# WPAnkit Site Conflict Diagnostics
 
-[![Coding Standards](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/coding-standards.yml/badge.svg)](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/coding-standards.yml)
-[![Tests](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/tests.yml)
-[![Plugin Check](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/plugin-check.yml/badge.svg)](https://github.com/wpankit/wpankit-advanced-conflict-finder/actions/workflows/plugin-check.yml)
+[![Coding Standards](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/coding-standards.yml/badge.svg)](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/coding-standards.yml)
+[![Tests](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/tests.yml/badge.svg)](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/tests.yml)
+[![Plugin Check](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/plugin-check.yml/badge.svg)](https://github.com/wpankit/wpankit-site-conflict-diagnostics/actions/workflows/plugin-check.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
-Find which plugin broke your WordPress site in about a minute. Conflict Finder switches plugins off in halves for the admin running the search only, runs a check after each round, and names the plugin, or the plugins that clash together. Visitors see the normal site the whole time.
+Find which plugin broke your WordPress site in about a minute. Site Conflict Diagnostics switches plugins off in halves for the admin running the search only, runs a check after each round, and names the plugin, or the plugins that clash together. Visitors see the normal site the whole time.
 
 ## Features
 
@@ -22,7 +22,7 @@ Every feature is free.
 
 1. A must-use loader (`mu-loader/`) filters `option_active_plugins` and the theme options for requests that carry a valid session cookie.
 2. The halving engine (`includes/class-bisector.php`) is replayed from the stored results on every step and asks for the next test.
-3. The browser runs each check (fetch or a hidden frame) and posts the result to the `wpcf/v1` REST routes. Those requests always run with only Conflict Finder on, so a crashing plugin can't break the runner.
+3. The browser runs each check (fetch or a hidden frame) and posts the result to the `wpscd/v1` REST routes. Those requests always run with only Site Conflict Diagnostics on, so a crashing plugin can't break the runner.
 
 ## Requirements
 
@@ -33,8 +33,8 @@ Every feature is free.
 
 ```bash
 cd wp-content/plugins
-git clone https://github.com/wpankit/wpankit-advanced-conflict-finder.git
-cd wpankit-advanced-conflict-finder
+git clone https://github.com/wpankit/wpankit-site-conflict-diagnostics.git
+cd wpankit-site-conflict-diagnostics
 composer install
 ```
 

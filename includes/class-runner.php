@@ -2,10 +2,10 @@
 /**
  * Runs a search: starts a session, records each round's result, builds the report.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 final class Runner {
 
 	const CHECKS      = array( 'page', 'js', 'text_missing', 'text_present', 'manual' );
-	const REPORT_META = 'wpcf_last_report';
+	const REPORT_META = 'wpscd_last_report';
 	const MAX_ROUNDS  = 60;
 
 	/**
@@ -36,12 +36,8 @@ final class Runner {
 			Session_Core::end( $current['id'] );
 		}
 
-		$token = Session_Core::login_token();
-		if ( '' === $token ) {
-			return new \WP_Error( 'wpcf_no_login', __( 'Your login could not be read. Log out, log in again and retry.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 400 ) );
-		}
 		if ( ! Loader_Installer::install() ) {
-			return new \WP_Error( 'wpcf_no_loader', __( 'The must-use loader is missing and could not be added. See the instructions on this page.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 500 ) );
+			return new \WP_Error( 'wpscd_no_loader', __( 'The must-use loader is missing and could not be added. See the instructions on this page.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 500 ) );
 		}
 
 		$check = self::sanitize_check( isset( $args['check'] ) ? (array) $args['check'] : array() );
@@ -56,7 +52,6 @@ final class Runner {
 		$session = array(
 			'id'            => Session_Core::new_id(),
 			'user_id'       => get_current_user_id(),
-			'token_hash'    => hash( 'sha256', $token ),
 			'created'       => time(),
 			'expires'       => time() + Session_Core::LIFETIME,
 			'mode'          => 'find',
@@ -87,7 +82,7 @@ final class Runner {
 	public static function step( array $result ) {
 		$session = Session_Core::current();
 		if ( ! $session || 'find' !== $session['mode'] || empty( $session['current']['key'] ) ) {
-			return new \WP_Error( 'wpcf_no_session', __( 'No search is running. It may have timed out after 60 minutes.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'wpscd_no_session', __( 'No search is running. It may have timed out after 60 minutes.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 409 ) );
 		}
 
 		$key                         = $session['current']['key'];
@@ -298,15 +293,15 @@ final class Runner {
 	private static function sanitize_check( array $check ) {
 		$type = isset( $check['type'] ) ? sanitize_key( $check['type'] ) : '';
 		if ( ! in_array( $type, self::CHECKS, true ) ) {
-			return new \WP_Error( 'wpcf_bad_check', __( 'Choose what is broken.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'wpscd_bad_check', __( 'Choose what is broken.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 400 ) );
 		}
 		$url = isset( $check['url'] ) ? esc_url_raw( trim( (string) $check['url'] ) ) : '';
 		if ( ! self::same_origin( $url ) ) {
-			return new \WP_Error( 'wpcf_bad_url', __( 'Enter a page on this site, starting with the same address as your dashboard.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'wpscd_bad_url', __( 'Enter a page on this site, starting with the same address as your dashboard.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 400 ) );
 		}
 		$text = isset( $check['text'] ) ? sanitize_text_field( (string) $check['text'] ) : '';
 		if ( in_array( $type, array( 'text_missing', 'text_present' ), true ) && '' === $text ) {
-			return new \WP_Error( 'wpcf_no_text', __( 'Enter the text to look for.', 'wpankit-advanced-conflict-finder' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'wpscd_no_text', __( 'Enter the text to look for.', 'wpankit-site-conflict-diagnostics' ), array( 'status' => 400 ) );
 		}
 		return array(
 			'type' => $type,
@@ -333,7 +328,7 @@ final class Runner {
 	}
 
 	/**
-	 * Active plugins (site + network), without Conflict Finder.
+	 * Active plugins (site + network), without Site Conflict Diagnostics.
 	 *
 	 * @return string[]
 	 */
@@ -361,7 +356,7 @@ final class Runner {
 		}
 		$deps = array();
 		foreach ( $plugins as $basename ) {
-			$file = WP_PLUGIN_DIR . '/' . $basename;
+			$file = trailingslashit( dirname( WPSCD_DIR ) ) . $basename;
 			if ( ! is_readable( $file ) ) {
 				continue;
 			}
@@ -475,6 +470,6 @@ final class Runner {
 	 * @return string
 	 */
 	public static function exit_url() {
-		return add_query_arg( 'wpcf-exit', '1', admin_url( 'tools.php?page=wpankit-advanced-conflict-finder' ) );
+		return wp_nonce_url( add_query_arg( 'wpscd-exit', '1', admin_url( 'tools.php?page=wpankit-site-conflict-diagnostics' ) ), Session_Core::EXIT_ACTION );
 	}
 }

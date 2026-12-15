@@ -6,10 +6,10 @@
  * results it already has, and stops at the first test it has no result for. That keeps
  * the state tiny (just the results) and makes every run deterministic.
  *
- * @package WPAnkit\ConflictFinder
+ * @package WPAnkit\SiteConflictDiagnostics
  */
 
-namespace WPAnkit\ConflictFinder;
+namespace WPAnkit\SiteConflictDiagnostics;
 
 defined( 'ABSPATH' ) || exit;
 

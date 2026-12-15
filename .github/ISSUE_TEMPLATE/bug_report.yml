@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. For questions about using the plugin, please use the [support forum](https://wordpress.org/support/plugin/wpankit-advanced-conflict-finder/). Security issues go through the [security policy](https://github.com/wpankit/wpankit-advanced-conflict-finder/security/policy), not here.
+        Thanks for reporting a bug. For questions about using the plugin, please use the [support forum](https://wordpress.org/support/plugin/wpankit-site-conflict-diagnostics/). Security issues go through the [security policy](https://github.com/wpankit/wpankit-site-conflict-diagnostics/security/policy), not here.
   - type: textarea
     id: description
     attributes:
@@ -23,7 +23,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Go to Tools → Conflict Finder.
+        1. Go to Tools → Site Conflict Diagnostics.
         2. Choose "Page shows an error" and the page ...
         3. ...
     validations:
