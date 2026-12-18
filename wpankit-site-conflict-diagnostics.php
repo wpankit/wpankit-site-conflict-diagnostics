@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       WPAnkit Site Conflict Diagnostics
+ * Plugin Name:       Site Conflict Diagnostics – Find Plugin Conflicts, Critical Errors & White Screen
  * Description:       Find which plugin broke your site, automatically. Plugins are switched off only for you while it tests, so visitors see the normal site.
  * Version:           1.0.0
  * Requires at least: 6.5
