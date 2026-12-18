@@ -1,4 +1,4 @@
-=== WPAnkit Site Conflict Diagnostics ===
+=== Site Conflict Diagnostics – Find Plugin Conflicts, Critical Errors & White Screen ===
 Contributors: ankitmaru
 Tags: conflict, troubleshooting, debug, plugin conflict, white screen
 Requires at least: 6.5
